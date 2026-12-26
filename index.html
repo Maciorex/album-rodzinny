@@ -1,0 +1,22 @@
+<!doctype html><html lang="pl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow,noarchive"><meta name="referrer" content="no-referrer"><title>Nasza rodzina • Album</title>
+<style>
+*{box-sizing:border-box}body{margin:0;min-height:100vh;min-height:100svh;display:grid;place-items:center;background:radial-gradient(ellipse at top,#325e4b,#10372f 75%);color:#fff3dc;font:16px system-ui}form{width:min(88%,370px);text-align:center;padding:35px 0}h1{font:normal clamp(38px,10vw,52px) Georgia;margin:15px 0 8px}small{color:#ebc58a;letter-spacing:3px;font-size:11px;font-weight:600}label{display:block;text-align:left;margin:40px 0 8px}input,button{display:block;width:100%;border-radius:12px;padding:16px;font:inherit;border:0}button{background:#ebc58a;color:#153a30;margin-top:12px;font-weight:700;cursor:pointer}p{min-height:48px;font-size:14px}iframe{position:fixed;inset:0;width:100%;height:100%;border:0;background:#faf6ec}
+</style>
+<form><svg width="100" height="90" viewBox="0 0 100 90" fill="#ecc88a"><g id="b"><path d="M50 86Q51 52 13 40Q47 47 50 68M42 54Q26 42 27 21Q30 42 42 54"/><path d="M26 37Q8 31 12 16Q27 19 26 37M30 38Q28 22 40 20Q42 29 30 38M27 48Q13 60 4 46Q14 39 27 48M41 62Q20 55 18 69Q35 74 41 62"/></g><use href="#b" transform="translate(100) scale(-1 1)"/><path d="M50 32Q35 17 50 2Q65 17 50 32M49 85L50 29L52 85M50 53Q35 45 37 34Q48 37 50 53M50 53Q65 45 63 34Q52 37 50 53"/></svg><h1>Nasza rodzina</h1><small>PRYWATNY ALBUM</small><label for="pw">Hasło do albumu</label><input id="pw" type="password" required autocomplete="current-password" autocapitalize="none"><button>Otwórz album →</button><p role="status"></p></form>
+<script>
+const form=document.querySelector('form'),msg=document.querySelector('p'),button=document.querySelector('button'),pw=document.querySelector('input');
+form.onsubmit=async e=>{
+ e.preventDefault();const token=location.hash.slice(1);
+ if(!/^[A-Za-z0-9_-]{32}$/.test(token)){msg.textContent='Otwórz pełny link z wiadomości, razem z częścią po znaku #.';return}
+ button.disabled=true;msg.textContent='Otwieram album…';
+ try{
+ const enc=new TextEncoder(),s=crypto.subtle;
+ const raw=await s.importKey('raw',enc.encode(token+'|'+pw.value.trim()),'PBKDF2',false,['deriveKey']);
+ const res=await fetch('data.bin',{cache:'no-store'});if(!res.ok)throw Error();
+ const data=new Uint8Array(await res.arrayBuffer());
+ const key=await s.deriveKey({name:'PBKDF2',hash:'SHA-256',salt:data.slice(0,16),iterations:600000},raw,{name:'AES-GCM',length:256},false,['decrypt']);
+ const page=await s.decrypt({name:'AES-GCM',iv:data.slice(16,28)},key,data.subarray(28));
+ const frame=document.createElement('iframe');frame.title='Album rodzinny';frame.src=URL.createObjectURL(new Blob([page],{type:'text/html;charset=utf-8'}));pw.value='';document.body.replaceChildren(frame);
+ }catch(err){msg.textContent=err.name==='OperationError'?'Sprawdź hasło i pełny link.':'Nie udało się pobrać albumu. Sprawdź połączenie i spróbuj ponownie.';button.disabled=false}
+}
+</script></html>
